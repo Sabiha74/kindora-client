@@ -22,5 +22,10 @@ export const auth = betterAuth({
     },
   },
 
+trustedOrigins: [
+  "http://localhost:3000",
+  "https://kindora-lake.vercel.app",
+],
+
   plugins: [jwt()],
 });
