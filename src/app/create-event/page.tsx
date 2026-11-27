@@ -3,8 +3,27 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import {
+  ArrowLeft,
+  Calendar,
+  Image as ImageIcon,
+  MapPin,
+  PlusSquare,
+  Tag,
+} from "@/components/ui/icons";
+
+/** Earliest datetime-local value allowed by the form (computed once). */
+const MIN_EVENT_DATETIME = new Date(
+  Date.now() - new Date().getTimezoneOffset() * 60000
+)
+  .toISOString()
+  .slice(0, 16);
 
 export default function CreateEventPage() {
   const router = useRouter();
@@ -95,134 +114,175 @@ export default function CreateEventPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F8FAF5] px-4 py-12">
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-6 shadow-md sm:p-10">
-
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-[#1B5E20]">
-            Create an Event
-          </h1>
-
-          <p className="mt-2 text-gray-500">
-            Bring your community together for a good cause.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Event Title
-            </label>
-
-            <input
-              type="text"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              placeholder="Enter event title"
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-[#2E7D32]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Description
-            </label>
-
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              placeholder="Describe your event"
-              rows={5}
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-[#2E7D32]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Event Type
-            </label>
-
-            <select
-              name="eventType"
-              value={formData.eventType}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-[#2E7D32]"
+    <main className="flex-1 bg-surface-2 py-12 sm:py-16">
+      <div className="container-page">
+        <div className="mx-auto max-w-3xl">
+          {/* Page header */}
+          <div className="mb-8 text-center">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors duration-200 hover:text-brand-700 dark:hover:text-brand-300"
             >
-              <option value="">Select event type</option>
-              <option value="Community Cleanup">Community Cleanup</option>
-              <option value="Food Distribution">Food Distribution</option>
-              <option value="Clothes Donation">Clothes Donation</option>
-              <option value="Tree Plantation">Tree Plantation</option>
-              <option value="Blood Donation">Blood Donation</option>
-              <option value="Other">Other</option>
-            </select>
+              <ArrowLeft size={15} />
+              Back to home
+            </Link>
+
+            <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:border-brand-900 dark:bg-brand-900/40 dark:text-brand-300">
+              <PlusSquare size={14} />
+              New event
+            </span>
+
+            <h1 className="mt-5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Create an Event
+            </h1>
+            <p className="mt-3 text-base text-muted">
+              Bring your community together for a good cause.
+            </p>
           </div>
 
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Thumbnail Image URL
-            </label>
+          {/* Form */}
+          <Card className="p-6 sm:p-9">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <Field label="Event Title" htmlFor="event-title" required>
+                <div className="relative">
+                  <Tag
+                    size={17}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
+                  />
+                  <Input
+                    id="event-title"
+                    name="title"
+                    value={formData.title}
+                    onChange={handleChange}
+                    placeholder="Enter event title"
+                    required
+                    className="pl-11"
+                  />
+                </div>
+              </Field>
 
-            <input
-              type="url"
-              name="thumbnail"
-              value={formData.thumbnail}
-              onChange={handleChange}
-              placeholder="https://example.com/image.jpg"
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-[#2E7D32]"
-            />
-          </div>
+              <Field label="Description" htmlFor="event-description" required>
+                <Textarea
+                  id="event-description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Describe your event"
+                  rows={5}
+                  required
+                />
+              </Field>
 
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Location
-            </label>
+              <Field label="Event Type" htmlFor="event-type" required>
+                <div className="relative">
+                  <Select
+                    id="event-type"
+                    name="eventType"
+                    value={formData.eventType}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select event type</option>
+                    <option value="Community Cleanup">Community Cleanup</option>
+                    <option value="Food Distribution">Food Distribution</option>
+                    <option value="Clothes Donation">Clothes Donation</option>
+                    <option value="Tree Plantation">Tree Plantation</option>
+                    <option value="Blood Donation">Blood Donation</option>
+                    <option value="Other">Other</option>
+                  </Select>
+                </div>
+              </Field>
 
-            <input
-              type="text"
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              placeholder="Enter event location"
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-[#2E7D32]"
-            />
-          </div>
+              <Field
+                label="Thumbnail Image URL"
+                htmlFor="event-thumbnail"
+                required
+                hint="A landscape photo works best — it is shown at the top of your event card."
+              >
+                <div className="relative">
+                  <ImageIcon
+                    size={17}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
+                  />
+                  <Input
+                    id="event-thumbnail"
+                    type="url"
+                    name="thumbnail"
+                    value={formData.thumbnail}
+                    onChange={handleChange}
+                    placeholder="https://example.com/image.jpg"
+                    required
+                    className="pl-11"
+                  />
+                </div>
+              </Field>
 
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Event Date and Time
-            </label>
+              <Field label="Location" htmlFor="event-location" required>
+                <div className="relative">
+                  <MapPin
+                    size={17}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
+                  />
+                  <Input
+                    id="event-location"
+                    type="text"
+                    name="location"
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="Enter event location"
+                    required
+                    className="pl-11"
+                  />
+                </div>
+              </Field>
 
-            <input
-              type="datetime-local"
-              name="eventDate"
-              value={formData.eventDate}
-              onChange={handleChange}
-              required
-              min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-                .toISOString()
-                .slice(0, 16)}
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-[#2E7D32]"
-            />
-          </div>
+              <Field
+                label="Event Date and Time"
+                htmlFor="event-date"
+                required
+                hint="Only future dates can be published."
+              >
+                <div className="relative">
+                  <Calendar
+                    size={17}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
+                  />
+                  <Input
+                    id="event-date"
+                    type="datetime-local"
+                    name="eventDate"
+                    value={formData.eventDate}
+                    onChange={handleChange}
+                    required
+                    min={MIN_EVENT_DATETIME}
+                    className="pl-11"
+                  />
+                </div>
+              </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-[#2E7D32] px-6 py-3 font-semibold text-white transition hover:bg-[#1B5E20] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Creating Event..." : "Create Event"}
-          </button>
-
-        </form>
+              <div className="pt-2">
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  block
+                  size="lg"
+                >
+                  {loading ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      Creating Event…
+                    </>
+                  ) : (
+                    <>
+                      <PlusSquare size={17} />
+                      Create Event
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
       </div>
     </main>
   );

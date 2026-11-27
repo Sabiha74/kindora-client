@@ -1,22 +1,27 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { EventCard } from "@/components/event-card";
+import { buttonClasses } from "@/components/ui/button";
+import {
+  CardSkeleton,
+  EmptyState,
+  ErrorState,
+} from "@/components/ui/feedback";
+import { ArrowRight, Calendar, Sparkles, Users } from "@/components/ui/icons";
+import type { EventItem } from "@/lib/events";
 
-interface Event {
-  _id: string;
-  title: string;
-  description: string;
-  eventType: string;
-  thumbnail: string;
-  location: string;
-  eventDate: string;
-}
+/* -------------------------------------------------------------------------- */
+/* Discovery view                                                             */
+/* -------------------------------------------------------------------------- */
 
-export default function EventsPage() {
-  const [events, setEvents] = useState<Event[]>([]);
+function EventsView({ onRetry }: { onRetry: () => void }) {
+  const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeType, setActiveType] = useState("All");
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -43,80 +48,189 @@ export default function EventsPage() {
     fetchEvents();
   }, []);
 
+  /* Soonest first, so the nearest event always leads the grid. */
+  const upcoming = useMemo(() => {
+    return [...events].sort((a, b) => {
+      const start = Date.parse(a.eventDate);
+      const end = Date.parse(b.eventDate);
+
+      if (Number.isNaN(start)) return 1;
+      if (Number.isNaN(end)) return -1;
+      return start - end;
+    });
+  }, [events]);
+
+  /* Categories come from the data itself — nothing hardcoded. */
+  const types = useMemo(() => {
+    const names = upcoming
+      .map((event) => event.eventType)
+      .filter((name): name is string => Boolean(name));
+
+    return ["All", ...Array.from(new Set(names))];
+  }, [upcoming]);
+
+  const visible =
+    activeType === "All"
+      ? upcoming
+      : upcoming.filter((event) => event.eventType === activeType);
+
+  const showToolbar = !loading && !error && upcoming.length > 0;
+
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-12 dark:bg-gray-950">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-10 text-center">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white md:text-4xl">
-            Upcoming Events
+    <main className="flex-1">
+      {/* ------------------------------------------------------------------ */}
+      {/* Page heading                                                        */}
+      {/* ------------------------------------------------------------------ */}
+      <section className="relative overflow-hidden border-b border-border bg-surface">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(75%_70%_at_12%_0%,rgba(16,185,129,0.14),transparent_65%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-brand-500/10 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-[22%] hidden h-36 w-36 translate-y-1/2 rounded-full border border-brand-500/25 lg:block"
+        />
+
+        <div className="container-page relative py-14 sm:py-16 lg:py-20">
+          <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:border-brand-900 dark:bg-brand-900/40 dark:text-brand-300">
+            <Calendar size={14} />
+            Event calendar
+          </span>
+
+          <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl">
+            Upcoming{" "}
+            <span className="text-brand-600 dark:text-brand-400">Events</span>
           </h1>
-          <p className="mt-3 text-gray-600 dark:text-gray-400">
-            Explore upcoming community events and make a difference.
+
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+            Browse everything the Kindora community has lined up — clean-ups,
+            donation drives, workshops and gatherings. Find a cause you care
+            about and reserve your spot in a single click.
           </p>
+
+          <ul className="mt-7 flex flex-wrap items-center gap-2.5">
+            {!loading && !error && (
+              <li className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground shadow-sm">
+                <Calendar size={15} className="text-brand-600" />
+                {upcoming.length} {upcoming.length === 1 ? "event" : "events"}{" "}
+                on the calendar
+              </li>
+            )}
+            <li className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground shadow-sm">
+              <Users size={15} className="text-brand-600" />
+              Created by the community
+            </li>
+            <li className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground shadow-sm">
+              <Sparkles size={15} className="text-brand-600" />
+              Free to join
+            </li>
+          </ul>
         </div>
+      </section>
 
-        {loading ? (
-          <p className="text-center text-gray-600 dark:text-gray-300">
-            Loading events...
-          </p>
-        ) : error ? (
-          <p className="text-center text-red-500">{error}</p>
-        ) : events.length === 0 ? (
-          <p className="text-center text-gray-600 dark:text-gray-300">
-            No upcoming events available right now.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((event) => (
-              <article
-                key={event._id}
-                className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900"
-              >
-                <img
-                  src={event.thumbnail}
-                  alt={event.title}
-                  className="h-52 w-full object-cover"
-                />
-
-                <div className="p-5">
-                  <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">
-                    {event.eventType}
-                  </span>
-
-                  <h2 className="mt-4 text-xl font-bold text-gray-900 dark:text-white">
-                    {event.title}
-                  </h2>
-
-                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                    {event.description}
-                  </p>
-
-                  <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">
-                    📍 {event.location}
-                  </p>
-
-                  <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
-                    📅{" "}
-                    {new Date(event.eventDate).toLocaleString("en-BD", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </p>
-
+      {/* ------------------------------------------------------------------ */}
+      {/* Results                                                             */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="bg-surface-2 py-10 sm:py-12">
+        <div className="container-page">
+          {/* Category filter — built from the categories the API returned. */}
+          {showToolbar && (
+            <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                {types.map((type) => (
                   <button
-                    onClick={() => {
-                      window.location.href = `/events/${event._id}`;
-                    }}
-                    className="mt-5 w-full rounded-lg bg-green-600 px-4 py-3 font-semibold text-white transition hover:bg-green-700"
+                    key={type}
+                    type="button"
+                    onClick={() => setActiveType(type)}
+                    aria-pressed={activeType === type}
+                    className={cn(
+                      "rounded-full border px-4 py-2 text-sm font-medium outline-none transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2",
+                      activeType === type
+                        ? "border-brand-600 bg-brand-600 text-white shadow-sm"
+                        : "border-border bg-surface text-muted hover:-translate-y-0.5 hover:border-brand-300 hover:text-brand-700 dark:hover:border-brand-800 dark:hover:text-brand-300"
+                    )}
                   >
-                    View Event
+                    {type}
                   </button>
-                </div>
-              </article>
-            ))}
+                ))}
+              </div>
+
+              <p className="text-sm text-muted" aria-live="polite">
+                {activeType === "All"
+                  ? `${visible.length} upcoming ${
+                      visible.length === 1 ? "event" : "events"
+                    }`
+                  : `${visible.length} ${visible.length === 1 ? "event" : "events"} in ${activeType}`}
+              </p>
+            </div>
+          )}
+
+          {/* Loading / error / empty / grid */}
+          <div className="mt-8">
+            {loading ? (
+              <CardSkeleton count={6} />
+            ) : error ? (
+              <ErrorState
+                title="Events could not be loaded"
+                description={error}
+                actionLabel="Try again"
+                actionOnClick={onRetry}
+              />
+            ) : upcoming.length === 0 ? (
+              <EmptyState
+                title="No upcoming events right now"
+                description="There is nothing on the calendar yet. Be the first to bring your community together."
+                actionLabel="Create an event"
+                actionHref="/create-event"
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((event) => (
+                  <EventCard key={event._id} event={event} />
+                ))}
+              </div>
+            )}
           </div>
-        )}
+
+          {!loading && !error && upcoming.length > 0 && (
+            <div className="mt-12 flex flex-col items-center gap-3 text-center">
+              <p className="text-sm text-muted">
+                Can&apos;t find the right fit?
+              </p>
+              <Link
+                href="/create-event"
+                className={buttonClasses({ variant: "outline" })}
+              >
+                Organise your own event
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
     </main>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Page                                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Remounting the view on retry replays the original fetch exactly as written
+ * — the request code, endpoint and error handling are never touched.
+ */
+export default function EventsPage() {
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <EventsView
+      key={attempt}
+      onRetry={() => setAttempt((value) => value + 1)}
+    />
   );
 }

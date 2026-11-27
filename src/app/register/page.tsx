@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import { AuthShell } from "@/components/auth-shell";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/form";
+import { CheckCircle, LogIn, Mail, ShieldCheck, User } from "@/components/ui/icons";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -47,105 +51,142 @@ export default function RegisterPage() {
       toast.success("Account created successfully!");
       router.push("/events");
       router.refresh();
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (error) {
+      console.error("Registration Error:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Registration failed"
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z]).{6,}$/;
+  const passwordLooksValid =
+    password.length > 0 && passwordRegex.test(password);
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7faf7] px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <Link href="/" className="text-2xl font-bold text-green-700">
-          🌱 Kindora
-        </Link>
-
-        <h1 className="mt-8 text-3xl font-bold text-gray-800">
-          Create Account
-        </h1>
-
-        <p className="mt-2 text-gray-500">
-          Join Kindora and make a difference.
-        </p>
-
-        <form onSubmit={handleRegister} className="mt-7 space-y-5">
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Full Name
-            </label>
-            <input
+    <AuthShell
+      title="Create your account"
+      subtitle="Join Kindora and make a difference in your community."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-brand-700 transition-colors duration-200 hover:text-brand-800 dark:text-brand-300"
+          >
+            Login
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleRegister} className="space-y-5">
+        <Field label="Full Name" htmlFor="register-name" required>
+          <div className="relative">
+            <User
+              size={17}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
+            />
+            <Input
+              id="register-name"
               type="text"
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter your full name"
               required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-600"
+              className="pl-11"
             />
           </div>
+        </Field>
 
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Email Address
-            </label>
-            <input
+        <Field label="Email Address" htmlFor="register-email" required>
+          <div className="relative">
+            <Mail
+              size={17}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
+            />
+            <Input
+              id="register-email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-600"
+              className="pl-11"
             />
           </div>
+        </Field>
 
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Profile Photo URL
-            </label>
-            <input
-              type="url"
-              value={photoURL}
-              onChange={(e) => setPhotoURL(e.target.value)}
-              placeholder="https://example.com/photo.jpg"
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-600"
+        <Field
+          label="Profile Photo URL"
+          htmlFor="register-photo"
+          required
+          hint="A link to your profile picture. Used as your avatar across Kindora."
+        >
+          <Input
+            id="register-photo"
+            type="url"
+            value={photoURL}
+            onChange={(e) => setPhotoURL(e.target.value)}
+            placeholder="https://example.com/photo.jpg"
+            required
+          />
+        </Field>
+
+        <Field
+          label="Password"
+          htmlFor="register-password"
+          required
+          hint="Minimum 6 characters, including uppercase and lowercase letters."
+        >
+          <div className="relative">
+            <ShieldCheck
+              size={17}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-2"
             />
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-gray-700">
-              Password
-            </label>
-            <input
+            <Input
+              id="register-password"
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Create a password"
               minLength={6}
               required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-600"
+              className="pl-11 pr-11"
             />
-            <p className="mt-2 text-xs text-gray-500">
-              Minimum 6 characters, including uppercase and lowercase letters.
-            </p>
+            {passwordLooksValid && (
+              <CheckCircle
+                size={17}
+                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-600"
+              />
+            )}
           </div>
+        </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-green-700 py-3 font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Creating Account..." : "Create Account"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-gray-600">
-          Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-green-700">
-            Login
-          </Link>
-        </p>
-      </div>
-    </main>
+        <Button
+          type="submit"
+          disabled={loading}
+          block
+          size="lg"
+          className="mt-1"
+        >
+          {loading ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              Creating Account…
+            </>
+          ) : (
+            <>
+              <LogIn size={17} />
+              Create Account
+            </>
+          )}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
